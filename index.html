@@ -1,0 +1,376 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#100d2b">
+<title>Lucky Savings 365</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:16px;font-family:Arial,sans-serif;
+ color:white;background:linear-gradient(145deg,#100d2b,#171344,#071c35);
+}
+.container{max-width:750px;margin:auto}
+header{text-align:center;padding:18px 5px}
+header h1{color:#b7a5ff;font-size:28px}
+header p,.muted{color:#c4c0df;font-size:13px}
+.card{
+ background:rgba(255,255,255,.08);
+ border:1px solid #ffffff20;border-radius:18px;
+ padding:19px;margin-bottom:17px;
+}
+h2{font-size:20px;color:#b9a7ff;margin-top:0}
+.balance{text-align:center}
+.amount{font-size:38px;font-weight:bold;margin:12px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#ffffff10;padding:14px;border-radius:12px}
+.stat strong{display:block;font-size:21px;color:#b9a7ff;margin-top:7px}
+.progress-bg{height:12px;background:#343052;border-radius:20px;margin-top:18px;overflow:hidden}
+.progress{height:100%;width:0;background:linear-gradient(90deg,#8c65ff,#28d7d0);transition:width .3s}
+.random{text-align:center}
+.random-number{font-size:58px;font-weight:bold;color:#b9a7ff;margin:15px}
+button{
+ border:0;border-radius:11px;padding:13px 15px;
+ margin:5px 2px;font-size:14px;font-weight:bold;
+ color:white;background:linear-gradient(120deg,#7958ff,#398cff);
+ cursor:pointer;
+}
+button:disabled{opacity:.5;cursor:not-allowed}
+.secondary{background:#343052}
+.green{background:#07966e}
+.red{background:#a93d5c}
+.full{width:100%;margin:8px 0}
+.chart-grid{
+ display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
+ gap:6px;margin-top:15px;
+}
+.number{
+ margin:0;padding:10px 2px;border-radius:8px;
+ background:#343052;border:2px solid transparent;
+ font-size:13px;min-width:0;
+}
+.number.done{background:#087c5b}
+.number.selected{background:#2875da;border-color:white}
+.legend{display:flex;flex-wrap:wrap;gap:13px;font-size:12px;margin:12px 0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+.history-item{display:flex;justify-content:space-between;padding:12px 2px;border-bottom:1px solid #45405f}
+.page{display:none}
+.page.active{display:block}
+.back-button{background:#343052;margin-bottom:15px}
+footer{text-align:center;color:#aaa5c5;font-size:12px;padding:15px}
+@media(max-width:400px){
+ .chart-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<!-- MAIN PAGE -->
+<div id="homePage" class="page active">
+
+<header>
+<h1>💎 Lucky Savings 365</h1>
+<p>365 Days • 365 Numbers • One Savings Goal</p>
+</header>
+
+<div class="card balance">
+<h2>💰 Total Savings</h2>
+<div class="amount" id="total">₹0</div>
+<div class="stats">
+<div class="stat">Completed<strong id="completed">0 / 365</strong></div>
+<div class="stat">Remaining<strong id="remaining">₹66,795</strong></div>
+</div>
+<div class="progress-bg">
+<div class="progress" id="progress"></div>
+</div>
+<p class="muted" id="percentage">0% completed</p>
+</div>
+
+<div class="card random">
+<h2>🎯 Your Savings Number</h2>
+<p class="muted">Generate a random number or select one from the chart.</p>
+<div class="random-number" id="randomNumber">₹0</div>
+
+<button onclick="generateRandom()">🎲 Random Number</button>
+<button class="secondary" onclick="clearPending()">Clear Selection</button>
+
+<button class="green full" id="depositBtn" onclick="deposit()" disabled>
+✓ Confirm Deposit
+</button>
+</div>
+
+<div class="card">
+<h2>📊 Savings Chart</h2>
+<p class="muted">Open the chart to select your savings number.</p>
+<button class="full" onclick="showChart()">
+📊 Open Savings Chart →
+</button>
+</div>
+
+<div class="card">
+<h2>📜 Deposit History</h2>
+<div id="history"><p class="muted">No deposits yet.</p></div>
+</div>
+
+<div class="card">
+<h2>⚙️ Settings</h2>
+<button class="red full" onclick="resetChallenge()">Reset Entire Challenge</button>
+<p class="muted">This resets all saved savings progress.</p>
+</div>
+
+<footer>Made with 💜 for your savings journey</footer>
+</div>
+
+<!-- CHART PAGE -->
+<div id="chartPage" class="page">
+
+<header>
+<h1>📊 Savings Chart</h1>
+<p>Select your desired available number</p>
+</header>
+
+<div class="card">
+<button class="back-button" onclick="showHome()">← Back to Home</button>
+
+<h2>All 365 Numbers</h2>
+<p class="muted">Tap any available number to select it.</p>
+
+<div class="legend">
+<span><i class="dot" style="background:#343052"></i>Available</span>
+<span><i class="dot" style="background:#2875da"></i>Selected</span>
+<span><i class="dot" style="background:#087c5b"></i>Deposited</span>
+</div>
+
+<input type="number" id="searchNumber"
+placeholder="Search number..."
+oninput="renderChart()"
+style="width:100%;padding:13px;border-radius:10px;background:#191632;color:white;border:1px solid #514a79">
+
+<p id="selectedInfo" class="muted">No number selected</p>
+
+<div class="chart-grid" id="chartGrid"></div>
+
+<button class="green full" onclick="confirmChartSelection()">
+✓ Use Selected Number
+</button>
+
+<button class="back-button full" onclick="showHome()">
+← Back to Home
+</button>
+</div>
+
+<footer>Choose an available number to continue 💜</footer>
+</div>
+
+</div>
+
+<script>
+const KEY="luckySavings365_v2";
+const TARGET=66795;
+
+function loadData(){
+ try{
+  const old=JSON.parse(localStorage.getItem(KEY));
+  if(old && Array.isArray(old.saved)){
+   return {
+    saved:[...new Set(old.saved.filter(n=>Number.isInteger(n)&&n>=1&&n<=365))],
+    history:Array.isArray(old.history)?old.history:[],
+    pending:Number.isInteger(old.pending)?old.pending:null
+   };
+  }
+ }catch(e){}
+ return {saved:[],history:[],pending:null};
+}
+
+let data=loadData();
+let chartSelection=null;
+
+function saveData(){
+ localStorage.setItem(KEY,JSON.stringify(data));
+}
+
+function isAvailable(n){
+ return n>=1 && n<=365 && !data.saved.includes(n);
+}
+
+function showChart(){
+ chartSelection=data.pending;
+ document.getElementById("homePage").classList.remove("active");
+ document.getElementById("chartPage").classList.add("active");
+ document.getElementById("searchNumber").value="";
+ renderChart();
+ window.scrollTo(0,0);
+}
+
+function showHome(){
+ document.getElementById("chartPage").classList.remove("active");
+ document.getElementById("homePage").classList.add("active");
+ updateUI();
+ window.scrollTo(0,0);
+}
+
+function selectAmount(n){
+ if(!isAvailable(n)){
+  alert("This number is already deposited.");
+  return;
+ }
+ data.pending=n;
+ saveData();
+ updateUI();
+}
+
+function generateRandom(){
+ const available=[];
+ for(let n=1;n<=365;n++){
+  if(isAvailable(n)) available.push(n);
+ }
+ if(available.length===0){
+  alert("All 365 numbers have been completed!");
+  return;
+ }
+ selectAmount(available[Math.floor(Math.random()*available.length)]);
+}
+
+function clearPending(){
+ data.pending=null;
+ saveData();
+ updateUI();
+}
+
+function confirmChartSelection(){
+ if(chartSelection===null){
+  alert("Please select an available number first.");
+  return;
+ }
+ if(!isAvailable(chartSelection)){
+  alert("This number is not available.");
+  return;
+ }
+ data.pending=chartSelection;
+ saveData();
+ chartSelection=null;
+ showHome();
+}
+
+function renderChart(){
+ const grid=document.getElementById("chartGrid");
+ const search=document.getElementById("searchNumber").value.trim();
+ grid.innerHTML="";
+
+ for(let n=1;n<=365;n++){
+  if(search && !String(n).includes(search)) continue;
+
+  const b=document.createElement("button");
+  b.type="button";
+  b.className="number";
+  b.textContent=n;
+
+  if(data.saved.includes(n)){
+   b.classList.add("done");
+   b.disabled=true;
+  }else if(chartSelection===n){
+   b.classList.add("selected");
+  }
+
+  b.addEventListener("click",function(){
+   if(!isAvailable(n)) return;
+   chartSelection=n;
+   renderChart();
+   document.getElementById("selectedInfo").textContent=
+    "Selected amount: ₹"+n;
+  });
+
+  grid.appendChild(b);
+ }
+
+ if(grid.children.length===0){
+  const msg=document.createElement("p");
+  msg.className="muted";
+  msg.textContent="No matching number found.";
+  grid.appendChild(msg);
+ }
+
+ document.getElementById("selectedInfo").textContent=
+  chartSelection===null?"No number selected":
+  "Selected amount: ₹"+chartSelection;
+}
+
+function deposit(){
+ const n=data.pending;
+ if(!Number.isInteger(n)||!isAvailable(n)){
+  alert("Please select an available number first.");
+  return;
+ }
+ if(!confirm("Confirm that you have deposited ₹"+n+"?")) return;
+
+ data.saved.push(n);
+ data.history.unshift({
+  number:n,
+  date:new Date().toLocaleDateString()
+ });
+ data.pending=null;
+ saveData();
+ updateUI();
+ alert("₹"+n+" added to your savings! 🎉");
+}
+
+function updateUI(){
+ const total=data.saved.reduce((sum,n)=>sum+n,0);
+ const count=data.saved.length;
+ const percent=total/TARGET*100;
+
+ document.getElementById("total").textContent=
+  "₹"+total.toLocaleString("en-IN");
+ document.getElementById("completed").textContent=count+" / 365";
+ document.getElementById("remaining").textContent=
+  "₹"+(TARGET-total).toLocaleString("en-IN");
+ document.getElementById("progress").style.width=percent+"%";
+ document.getElementById("percentage").textContent=
+  percent.toFixed(1)+"% completed";
+ document.getElementById("randomNumber").textContent=
+  data.pending===null?"₹0":"₹"+data.pending;
+ document.getElementById("depositBtn").disabled=
+  data.pending===null;
+
+ const history=document.getElementById("history");
+ history.innerHTML="";
+
+ if(data.history.length===0){
+  history.innerHTML='<p class="muted">No deposits yet.</p>';
+ }else{
+  data.history.forEach(item=>{
+   const div=document.createElement("div");
+   div.className="history-item";
+
+   const amount=document.createElement("strong");
+   amount.textContent="₹"+item.number;
+
+   const date=document.createElement("span");
+   date.className="muted";
+   date.textContent=item.date||"";
+
+   div.append(amount,date);
+   history.appendChild(div);
+  });
+ }
+}
+
+function resetChallenge(){
+ if(!confirm("Are you sure you want to reset all savings progress?")) return;
+ data={saved:[],history:[],pending:null};
+ chartSelection=null;
+ saveData();
+ updateUI();
+ alert("Challenge reset successfully.");
+}
+
+updateUI();
+</script>
+
+</body>
+</html>
